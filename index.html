@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>双语语音翻译器 (移动版)</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+    button { font-size: 20px; padding: 15px 25px; margin: 15px; border-radius: 10px; border: none; background: #4CAF50; color: white; }
+    button:active { background: #45a049; }
+    p { font-size: 18px; }
+    .section { margin-top: 30px; }
+    hr { margin: 30px 0; }
+  </style>
+</head>
+<body>
+  <h2>🎤 双语语音翻译器 (移动版)</h2>
+  <p>上方按钮：输入英文 → 输出中文<br>下方按钮：输入中文 → 输出英文</p>
+
+  <div class="section">
+    <button onclick="startRecognition('en-US', 'englishResult', 'chineseResult')">🎙 说英文</button>
+    <p><strong>英文原文:</strong> <span id="englishResult"></span></p>
+    <p><strong>中文翻译:</strong> <span id="chineseResult"></span></p>
+  </div>
+
+  <hr>
+
+  <div class="section">
+    <button onclick="startRecognition('zh-CN', 'chineseInput', 'englishOutput')">🎙 说中文</button>
+    <p><strong>中文原文:</strong> <span id="chineseInput"></span></p>
+    <p><strong>英文翻译:</strong> <span id="englishOutput"></span></p>
+  </div>
+
+  <script>
+    function startRecognition(lang, sourceId, targetId) {
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = lang;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.start();
+
+      recognition.onresult = async (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById(sourceId).textContent = transcript;
+
+        const targetLang = lang === 'en-US' ? 'zh-CN' : 'en';
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(transcript)}&langpair=${lang.split('-')[0]}|${targetLang}`);
+        const data = await res.json();
+        const translated = data.responseData.translatedText;
+        document.getElementById(targetId).textContent = translated;
+
+        const utterance = new SpeechSynthesisUtterance(translated);
+        utterance.lang = targetLang === 'zh-CN' ? 'zh-CN' : 'en-US';
+        speechSynthesis.speak(utterance);
+      };
+
+      recognition.onerror = (event) => {
+        alert('语音识别出错: ' + event.error);
+      };
+    }
+  </script>
+</body>
+</html>
